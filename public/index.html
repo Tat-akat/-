@@ -241,6 +241,7 @@ footer p { margin: 0 0 6px; }
     overnightWait: '候车跨夜',
     soldOutRisk: '余票紧张',
     unknownAvailability: '余票未知',
+    arrivalUnknown: '到达时间未知',
     lateArrival: '到达晚',
     multiLegQuota: '可能扣多次优惠',
     flightFeesUnknown: '机票税费未计',
@@ -248,7 +249,7 @@ footer p { margin: 0 0 6px; }
     noStudentDiscount: '无学生折扣'
   };
   var FLAG_WARN = {
-    tightTransfer: 1, soldOutRisk: 1, unknownAvailability: 1, multiLegQuota: 1,
+    tightTransfer: 1, soldOutRisk: 1, unknownAvailability: 1, arrivalUnknown: 1, multiLegQuota: 1,
     flightFeesUnknown: 1, overnightNoSleeper: 1, noStudentDiscount: 1
   };
   var STATUS_TEXT = {
@@ -371,6 +372,7 @@ footer p { margin: 0 0 6px; }
     } else {
       return null;
     }
+    if (prev.arrivalUnknown) notes.push('前一段（' + prev.code + '）到达时间未知，换乘可行性未校验');
     if (prev.mode === 'flight' || next.mode === 'flight') requiredMin = Math.max(requiredMin, c.minTransferFlightMin);
     if (gapMin < requiredMin) return null;
     return { at: prev.to, toStation: next.from, gapMin: gapMin, requiredMin: requiredMin, crossStation: cross, cost: round2(cost), notes: notes };
@@ -484,11 +486,13 @@ footer p { margin: 0 0 6px; }
       }
       total += offer.price + (offer.fees || 0);
       offer.notes.forEach(function (n) { notes.push(leg.code + '：' + n); });
+      (leg.notes || []).forEach(function (n) { notes.push(leg.code + '：' + n); });
       if (offer.left === null) flags.unknownAvailability = 1;
       else if (offer.left <= 5) flags.soldOutRisk = 1;
       if (c.student && leg.mode === 'train' && !offer.studentApplied) flags.noStudentDiscount = 1;
       if (leg.mode === 'flight' && offer.fees === null) flags.flightFeesUnknown = 1;
       if (leg.overnightMin >= c.overnightMinMinutes && SLEEPER_KINDS.indexOf(offer.kind) < 0) flags.overnightNoSleeper = 1;
+      if (leg.arrivalUnknown) flags.arrivalUnknown = 1;
       legsOut.push({
         mode: leg.mode, code: leg.code, airline: leg.airline || null,
         from: leg.from, to: leg.to, dep: leg.dep, arr: leg.arr,
