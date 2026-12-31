@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>春运购票省钱工具</title>
+<style>
+:root {
+  --paper: #f4f0e6;
+  --card: #fbf9f3;
+  --ink: #1d1c1a;
+  --muted: #6d675c;
+  --rule: #d6cfbe;
+  --rule-strong: #a39a84;
+  --accent: #8f2d1c;
+  --ok: #2e5a39;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --serif: "Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--sans); }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 28px 22px 56px; }
+header h1 { font: 600 25px/1.3 var(--serif); margin: 0 0 6px; }
+header p { margin: 0; color: var(--muted); }
+code { font: 13px var(--mono); background: #ebe6d8; padding: 1px 4px; }
+.rule { border: 0; border-top: 1px solid var(--rule); margin: 22px 0; }
+h2 { font: 600 16px/1.35 var(--serif); margin: 0 0 12px; }
+.grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 26px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.panel { border: 1px solid var(--rule); background: var(--card); padding: 16px 16px 6px; }
+.panel h2:not(:first-child) { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.field { margin-bottom: 12px; }
+.field > label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+input[type=text], input[type=number], input[type=date], input[type=datetime-local], textarea, select {
+  width: 100%; padding: 6px 8px; border: 1px solid var(--rule-strong); background: #fff; color: var(--ink);
+  font: 14px/1.45 var(--sans); border-radius: 0;
+}
+textarea { min-height: 72px; font: 12.5px/1.5 var(--mono); resize: vertical; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.check { display: flex; gap: 8px; align-items: baseline; margin-bottom: 10px; font-size: 14px; }
+.check input { margin: 0; transform: translateY(1px); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+button { font: 14px/1 var(--sans); padding: 8px 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; border-radius: 0; }
+button.ghost { background: transparent; color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop { border: 1px dashed var(--rule-strong); padding: 10px; text-align: center; font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+.drop.over { border-color: var(--accent); color: var(--accent); }
+.data-info { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.data-info div { margin-bottom: 2px; }
+.query-status { font-size: 13px; margin-bottom: 12px; }
+.query-status div { margin-bottom: 3px; }
+.summary { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 10px 0; margin-bottom: 14px; }
+.summary .big { font: 600 21px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.summary .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.warnbox { border-left: 3px solid var(--accent); padding: 6px 10px; margin-bottom: 14px; font-size: 13px; background: #f6efe6; }
+.warnbox div + div { margin-top: 4px; }
+.combo { border: 1px solid var(--rule); background: var(--card); margin-bottom: 14px; }
+.combo-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+.combo-head .rank { font: 600 12.5px var(--mono); color: var(--muted); }
+.combo-head .total { font: 600 19px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.combo-head .meta { color: var(--muted); font-size: 13px; }
+.combo-head .spacer { flex: 1 1 auto; }
+.tag { font: 11.5px/1 var(--mono); border: 1px solid var(--rule-strong); padding: 3px 6px; color: var(--muted); white-space: nowrap; }
+.tag.warn { border-color: var(--accent); color: var(--accent); }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em; white-space: nowrap; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.transfer td { background: #f6f2e7; color: var(--muted); font-size: 12.5px; border-bottom: 1px dashed var(--rule-strong); }
+tr.total td { font-weight: 600; border-bottom: 0; }
+.left-none { color: var(--accent); }
+.left-ok { color: var(--ok); }
+.cls { font-family: var(--mono); font-size: 12.5px; }
+.notes { padding: 8px 12px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--rule); }
+details.legs, details.sources { margin-top: 14px; }
+details > summary { cursor: pointer; font-size: 13.5px; color: var(--muted); padding: 6px 0; }
+details.sources table { font-size: 12.5px; }
+a { color: var(--ink); }
+footer { color: var(--muted); font-size: 12.5px; }
+footer p { margin: 0 0 6px; }
+@media print { .panel, details, .noprint { display: none; } .grid { display: block; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>春运购票省钱工具</h1>
+    <p>统合火车票、机票、汽车票数据源，按学生票、过夜卧铺、换乘缓冲等约束搜索最低价组合。数据由本地服务 <code>node server.js</code> 提供，组合算法在浏览器里算。</p>
+  </header>
+
+  <hr class="rule">
+
+  <div class="grid">
+    <section class="panel" aria-label="查询、数据与约束">
+      <h2>实时查询</h2>
+      <div class="two">
+        <div class="field">
+          <label for="q-from">出发城市</label>
+          <input type="text" id="q-from" list="dl-origin" placeholder="成都">
+        </div>
+        <div class="field">
+          <label for="q-to">到达城市</label>
+          <input type="text" id="q-to" list="dl-destcity" placeholder="梅州">
+        </div>
+      </div>
+      <div class="field">
+        <label for="q-date">出发日期</label>
+        <input type="date" id="q-date">
+      </div>
+      <div class="check"><input type="checkbox" id="q-train" checked><label for="q-train">火车（12306）</label></div>
+      <div class="check"><input type="checkbox" id="q-flight"><label for="q-flight">飞机（同程）</label></div>
+      <div class="check"><input type="checkbox" id="q-bus"><label for="q-bus">汽车（多平台，见下方来源状态）</label></div>
+      <div class="row">
+        <button type="button" id="b-query">查询并加入数据</button>
+      </div>
+      <div class="hint">火车票预售期约 15 天；机票与汽车票的可售期各不相同。查询按城市展开同城车站。</div>
+      <div class="query-status" id="query-status"></div>
+
+      <h2>数据</h2>
+      <div class="drop" id="drop">把 leg JSON 拖到这里</div>
+      <div class="field">
+        <label for="f-files">或选择文件（可多选）</label>
+        <input type="file" id="f-files" accept=".json,application/json" multiple>
+      </div>
+      <div class="row">
+        <button type="button" id="b-sample">载入内置示例</button>
+        <button type="button" class="ghost" id="b-clear">清空</button>
+      </div>
+      <div class="data-info" id="data-info"></div>
+
+      <h2>约束</h2>
+      <div class="field">
+        <label for="f-origin">出发城市（留空 = 不限）</label>
+        <input type="text" id="f-origin" list="dl-origin" placeholder="例如 成都">
+        <datalist id="dl-origin"></datalist>
+      </div>
+      <div class="field">
+        <label for="f-dest">到达站（精确站名）</label>
+        <input type="text" id="f-dest" list="dl-dest" placeholder="例如 梅州西">
+        <datalist id="dl-dest"></datalist>
+      </div>
+      <div class="field">
+        <label for="f-destcity">或到达城市（与"到达站"二选一）</label>
+        <input type="text" id="f-destcity" list="dl-destcity" placeholder="例如 梅州">
+        <datalist id="dl-destcity"></datalist>
+      </div>
+      <div class="check"><input type="checkbox" id="f-student"><label for="f-student">学生票（火车硬座 5 折、硬卧减硬座半价、动车执行价 7.5 折）</label></div>
+      <div class="check"><input type="checkbox" id="f-sleeper"><label for="f-sleeper">过夜必须卧铺（23:00–06:00 累计 ≥120 分钟算过夜）</label></div>
+      <div class="two">
+        <div class="field">
+          <label for="f-maxlegs">最多几段</label>
+          <select id="f-maxlegs">
+            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-top">显示前 N 个</label>
+          <input type="number" id="f-top" value="10" min="1" max="50">
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="f-tsame">同站换乘最少分钟</label>
+          <input type="number" id="f-tsame" value="30" min="0">
+        </div>
+        <div class="field">
+          <label for="f-tcity">同城跨站最少分钟</label>
+          <input type="number" id="f-tcity" value="90" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-transfers">同城跨站换乘表（每行 A-&gt;B=分钟/费用）</label>
+        <textarea id="f-transfers" spellcheck="false">深圳东->深圳北=20/5
+广州北->广州新塘=90/7
+东莞->东莞南=120/7
+东莞东->东莞南=60/5
+惠州->惠州北=25/25
+梅州西->蕉岭车站=60/25</textarea>
+        <div class="hint">表里没有的跨站换乘按"同城跨站最少分钟 + 0 元"算，并标记未验证。</div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="f-departfrom">出发不早于</label>
+          <input type="datetime-local" id="f-departfrom">
+        </div>
+        <div class="field">
+          <label for="f-arriveby">到达不晚于</label>
+          <input type="datetime-local" id="f-arriveby">
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" id="b-run">重新计算</button>
+      </div>
+    </section>
+
+    <section aria-label="结果">
+      <div class="summary" id="summary"></div>
+      <div id="warnings"></div>
+      <div id="results"></div>
+      <details class="sources">
+        <summary>汽车票来源状态（<span id="src-count">0</span> 个已登记）</summary>
+        <div class="table-scroll" id="bus-sources"></div>
+      </details>
+      <details class="legs">
+        <summary>已载入的 leg 明细（<span id="leg-count">0</span> 条）</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>方式</th><th>车次/航班</th><th>区间</th><th>出发 → 到达</th><th class="num">时长</th><th>席别（价格 · 余票）</th></tr></thead>
+            <tbody id="leg-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <hr class="rule">
+
+  <footer>
+    <p>价格口径：学生价按 12306 规则由本页计算（硬座 ×50%；硬卧 = 硬卧全价 − 硬座全价 ×50%；动车执行价 ×75%，下限公布票价 4 折）；机票与汽车票没有学生票。实际以下单为准。</p>
+    <p>已知限制：12306 不返回公布票价（动车 4 折下限未校验）；硬卧余票不区分上/中/下铺；机票数据通常只有首屏航班且不含燃油与机建；汽车票多数平台没有可程序化访问的接口，需要手动打开来源页核对。</p>
+    <p class="noprint">内置示例是 2026-12-31 查询的快照，余票与票价会变，仅用于演示。本工具只做比价参考，不代下单。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SLEEPER_KINDS = ['hardSleeper', 'softSleeper', 'highSoftSleeper', 'dynamicSleeper'];
+  var STUDENT_KINDS = ['hardSeat', 'hardSleeper', 'secondClass', 'firstClass', 'dynamicSleeper'];
+  var EMU_KINDS = ['secondClass', 'firstClass', 'preferredFirst', 'premiumClass', 'dynamicSleeper'];
+  var FLAG_TEXT = {
+    tightTransfer: '同站换乘偏紧',
+    crossStationTransfer: '同城跨站',
+    overnightWait: '候车跨夜',
+    soldOutRisk: '余票紧张',
+    unknownAvailability: '余票未知',
+    lateArrival: '到达晚',
+    multiLegQuota: '可能扣多次优惠',
+    flightFeesUnknown: '机票税费未计',
+    overnightNoSleeper: '过夜非卧铺',
+    noStudentDiscount: '无学生折扣'
+  };
+  var FLAG_WARN = {
+    tightTransfer: 1, soldOutRisk: 1, unknownAvailability: 1, multiLegQuota: 1,
+    flightFeesUnknown: 1, overnightNoSleeper: 1, noStudentDiscount: 1
+  };
+  var STATUS_TEXT = {
+    ok: '已接通', verified: '已接通', unverified: '未验证', blocked: '风控/登录墙',
+    unreachable: '本机不可达', error: '出错'
+  };
+
+  function round2(x) { return Math.round(x * 100) / 100; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDur(min) { var h = Math.floor(min / 60), m = min % 60; return (h < 10 ? '0' : '') + h + ':' + pad2(m); }
+  function fmtMoney(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+  function apiBase() { return location.protocol === 'file:' ? 'http://127.0.0.1:8787' : ''; }
+
+  // 车程落在 23:00-06:00 窗口内的分钟数。i 从 -1 起算，覆盖"前一日 23:00 到当日 06:00"。
+  function overnightMinutes(depMs, arrMs) {
+    var total = 0;
+    var d = new Date(depMs);
+    var y = d.getFullYear(), mo = d.getMonth(), da = d.getDate();
+    for (var i = -1; i < 12; i++) {
+      var wStart = new Date(y, mo, da + i, 23, 0, 0, 0).getTime();
+      var wEnd = new Date(y, mo, da + i + 1, 6, 0, 0, 0).getTime();
+      var s = Math.max(depMs, wStart);
+      var e = Math.min(arrMs, wEnd);
+      if (e > s) total += (e - s) / 60000;
+      if (wStart > arrMs) break;
+    }
+    return Math.round(total);
+  }
+
+  function studentPrice(cls, leg) {
+    var kind = cls.kind;
+    if (kind === 'hardSeat') return { price: round2(cls.price * 0.5), applied: true };
+    if (kind === 'hardSleeper') {
+      if (leg.hardSeatFull === null || leg.hardSeatFull === undefined) {
+        return { price: null, applied: false, note: '缺少硬座全价，硬卧学生价无法计算' };
+      }
+      return { price: round2(cls.price - leg.hardSeatFull * 0.5), applied: true };
+    }
+    if (EMU_KINDS.indexOf(kind) >= 0) {
+      var pub = (cls.publishedPrice === null || cls.publishedPrice === undefined) ? null : cls.publishedPrice;
+      if (pub === null) return { price: round2(cls.price * 0.75), applied: true, floorChecked: false };
+      if (cls.price >= pub * 0.4) return { price: round2(Math.max(cls.price * 0.75, pub * 0.4)), applied: true, floorChecked: true };
+      return { price: round2(cls.price), applied: true, floorChecked: true, note: '执行票价低于公布票价 4 折，学生价按执行票价' };
+    }
+    if (STUDENT_KINDS.indexOf(kind) >= 0) return { price: round2(cls.price * 0.75), applied: true };
+    return { price: round2(cls.price), applied: false };
+  }
+
+  function offersFor(leg, c) {
+    var out = [];
+    var isOvernight = leg.overnightMin >= c.overnightMinMinutes;
+    var ruleApplies = c.overnightMustBeSleeper && isOvernight && c.overnightModes.indexOf(leg.mode) >= 0;
+    (leg.classes || []).forEach(function (cls) {
+      if (cls.bookable === false) return;
+      var notes = [];
+      var price = cls.price, applied = false, floorChecked = null;
+      if (c.student && leg.mode === 'train') {
+        var p = studentPrice(cls, leg);
+        if (p.price === null) return;
+        price = p.price;
+        applied = p.applied;
+        floorChecked = (p.floorChecked === undefined) ? null : p.floorChecked;
+        if (p.note) notes.push(p.note);
+        if (!p.applied) notes.push('该席别无学生优惠，按全价');
+        if (floorChecked === false) notes.push('公布票价未知，动车 4 折下限未校验');
+      }
+      if (ruleApplies && SLEEPER_KINDS.indexOf(cls.kind) < 0) return;
+      var fees = (typeof leg.fees === 'number' && isFinite(leg.fees)) ? leg.fees : null;
+      if (leg.mode === 'flight' && fees === null) notes.push('燃油附加费与机场建设费未计入');
+      out.push({
+        name: cls.name, kind: cls.kind, berth: cls.berth || null,
+        price: round2(price), fullPrice: cls.price,
+        left: (cls.left === null || cls.left === undefined) ? null : cls.left,
+        studentApplied: applied, fees: fees, notes: notes
+      });
+    });
+    return out;
+  }
+
+  function prepLegs(legs, c, warnings) {
+    var out = [];
+    legs.forEach(function (l) {
+      var dep = new Date(l.dep), arr = new Date(l.arr);
+      if (isNaN(dep.getTime()) || isNaN(arr.getTime())) {
+        warnings.push('跳过时间无法解析的 leg：' + (l.code || '(无车次)'));
+        return;
+      }
+      var leg = {};
+      for (var k in l) leg[k] = l[k];
+      leg.depMs = dep.getTime();
+      leg.arrMs = arr.getTime();
+      if (l.overnightMin === null || l.overnightMin === undefined) {
+        leg.overnightMin = overnightMinutes(leg.depMs, leg.arrMs);
+      }
+      leg.offers = offersFor(leg, c);
+      if (!leg.offers.length) return;
+      if (c.arriveByMs !== null && leg.arrMs > c.arriveByMs) return;
+      var minP = Infinity;
+      leg.offers.forEach(function (o) { var v = o.price + (o.fees || 0); if (v < minP) minP = v; });
+      leg.minPrice = minP;
+      out.push(leg);
+    });
+    return out;
+  }
+
+  function transferInfo(prev, next, c) {
+    var gapMin = Math.round((next.depMs - prev.arrMs) / 60000);
+    if (gapMin < 0) return null;
+    var sameStation = prev.to === next.from;
+    var sameCity = !!prev.toCity && prev.toCity === next.fromCity;
+    var requiredMin, cost = 0, cross = false, notes = [];
+    if (sameStation) {
+      requiredMin = c.minTransferSameStationMin;
+    } else if (sameCity) {
+      cross = true;
+      var t = c.intraCityTransfers[prev.to + '->' + next.from];
+      requiredMin = Math.max(c.minTransferSameCityMin, (t && typeof t.minutes === 'number') ? t.minutes : 0);
+      if (t && typeof t.cost === 'number') cost = t.cost;
+      else notes.push('同城跨站换乘耗时/费用未验证（按 ' + c.minTransferSameCityMin + ' 分钟、0 元计）');
+    } else {
+      return null;
+    }
+    if (prev.mode === 'flight' || next.mode === 'flight') requiredMin = Math.max(requiredMin, c.minTransferFlightMin);
+    if (gapMin < requiredMin) return null;
+    return { at: prev.to, toStation: next.from, gapMin: gapMin, requiredMin: requiredMin, crossStation: cross, cost: round2(cost), notes: notes };
+  }
+
+  function buildIndex(legs) {
+    var byFrom = {}, byFromCity = {};
+    legs.forEach(function (l) {
+      (byFrom[l.from] = byFrom[l.from] || []).push(l);
+      if (l.fromCity) (byFromCity[l.fromCity] = byFromCity[l.fromCity] || []).push(l);
+    });
+    return { byFrom: byFrom, byFromCity: byFromCity };
+  }
+
+  function nextCandidates(prev, index) {
+    var seen = {}, out = [];
+    (index.byFrom[prev.to] || []).concat(index.byFromCity[prev.toCity] || []).forEach(function (l) {
+      if (seen[l.__id]) return;
+      seen[l.__id] = 1;
+      if (l.depMs >= prev.arrMs) out.push(l);
+    });
+    return out;
+  }
+
+  function computeContinuation(legs, index, c, isDest) {
+    var cont = {};
+    var sorted = legs.slice().sort(function (a, b) { return b.depMs - a.depMs; });
+    sorted.forEach(function (leg) {
+      if (isDest(leg)) { cont[leg.__id] = 0; return; }
+      var best = Infinity;
+      nextCandidates(leg, index).forEach(function (next) {
+        var t = transferInfo(leg, next, c);
+        if (!t) return;
+        var nc = cont[next.__id];
+        if (nc === undefined || nc === Infinity) return;
+        var v = (t.cost || 0) + next.minPrice + nc;
+        if (v < best) best = v;
+      });
+      cont[leg.__id] = best;
+    });
+    return cont;
+  }
+
+  function search(legs, c) {
+    var index = buildIndex(legs);
+    var isDest = function (l) {
+      if (c.destStations) return c.destStations.indexOf(l.to) >= 0;
+      if (c.destCities) return c.destCities.indexOf(l.toCity) >= 0;
+      return false;
+    };
+    var cont = computeContinuation(legs, index, c, isDest);
+    var starts = legs.filter(function (l) {
+      if (c.originCities && c.originCities.indexOf(l.fromCity) < 0) return false;
+      if (c.departFromMs !== null && l.depMs < c.departFromMs) return false;
+      return true;
+    });
+    var results = [], best = [], explored = 0, truncated = false;
+    var bound = function () { return best.length >= c.topN ? best[c.topN - 1] : Infinity; };
+    var record = function (t) {
+      best.push(t);
+      best.sort(function (a, b) { return a - b; });
+      if (best.length > c.topN) best.length = c.topN;
+    };
+    var walk = function (chain, total) {
+      if (explored++ > c.maxExplore) { truncated = true; return; }
+      var last = chain[chain.length - 1].leg;
+      if (isDest(last)) { results.push({ chain: chain.slice(), total: round2(total) }); record(total); return; }
+      if (chain.length >= c.maxLegs) return;
+      var cands = nextCandidates(last, index);
+      for (var i = 0; i < cands.length; i++) {
+        var next = cands[i];
+        var t = transferInfo(last, next, c);
+        if (!t) continue;
+        var cnext = cont[next.__id];
+        if (cnext === undefined || cnext === Infinity) continue;
+        for (var j = 0; j < next.offers.length; j++) {
+          var offer = next.offers[j];
+          var nt = total + (t.cost || 0) + offer.price + (offer.fees || 0);
+          if (nt + cnext > bound()) continue;
+          chain.push({ leg: next, offer: offer, transfer: t });
+          walk(chain, nt);
+          chain.pop();
+        }
+      }
+    };
+    for (var s = 0; s < starts.length; s++) {
+      var st = starts[s];
+      var cs = cont[st.__id];
+      if (cs === undefined || cs === Infinity) continue;
+      for (var k = 0; k < st.offers.length; k++) {
+        var o = st.offers[k];
+        var t0 = o.price + (o.fees || 0);
+        if (t0 + cs > bound()) continue;
+        walk([{ leg: st, offer: o, transfer: null }], t0);
+      }
+    }
+    return { results: results, explored: explored, truncated: truncated };
+  }
+
+  function buildCombo(chain, c) {
+    var flags = {}, notes = [], legsOut = [], transfers = [], total = 0;
+    for (var i = 0; i < chain.length; i++) {
+      var leg = chain[i].leg, offer = chain[i].offer, transfer = chain[i].transfer;
+      if (transfer) {
+        transfers.push(transfer);
+        total += transfer.cost || 0;
+        transfer.notes.forEach(function (n) { notes.push(n); });
+        if (transfer.crossStation) flags.crossStationTransfer = 1;
+        else if (transfer.gapMin < 60) flags.tightTransfer = 1;
+        if (overnightMinutes(chain[i - 1].leg.arrMs, leg.depMs) >= 60) flags.overnightWait = 1;
+      }
+      total += offer.price + (offer.fees || 0);
+      offer.notes.forEach(function (n) { notes.push(leg.code + '：' + n); });
+      if (offer.left === null) flags.unknownAvailability = 1;
+      else if (offer.left <= 5) flags.soldOutRisk = 1;
+      if (c.student && leg.mode === 'train' && !offer.studentApplied) flags.noStudentDiscount = 1;
+      if (leg.mode === 'flight' && offer.fees === null) flags.flightFeesUnknown = 1;
+      if (leg.overnightMin >= c.overnightMinMinutes && SLEEPER_KINDS.indexOf(offer.kind) < 0) flags.overnightNoSleeper = 1;
+      legsOut.push({
+        mode: leg.mode, code: leg.code, airline: leg.airline || null,
+        from: leg.from, to: leg.to, dep: leg.dep, arr: leg.arr,
+        durationMin: leg.durationMin, overnightMin: leg.overnightMin,
+        cls: offer.name, kind: offer.kind, price: offer.price, fullPrice: offer.fullPrice,
+        fees: offer.fees, left: offer.left, studentApplied: offer.studentApplied
+      });
+    }
+    var first = chain[0].leg, lastLeg = chain[chain.length - 1].leg;
+    if (new Date(lastLeg.arrMs).getHours() >= 21) flags.lateArrival = 1;
+    if (c.student && chain.length >= 3) flags.multiLegQuota = 1;
+    var uniq = [];
+    notes.forEach(function (n) { if (uniq.indexOf(n) < 0) uniq.push(n); });
+    return {
+      total: round2(total),
+      totalMinutes: Math.round((lastLeg.arrMs - first.depMs) / 60000),
+      legs: legsOut, transfers: transfers, flags: Object.keys(flags), notes: uniq
+    };
+  }
+
+  // ---------- UI ----------
+  var state = { legs: [], files: [] };
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function splitList(v) {
+    return String(v || '').split(/[,，\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function num(v, d) { var n = parseFloat(v); return isFinite(n) ? n : d; }
+  function parseTransfers(text) {
+    var out = {};
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var m = /^\s*(.+?)\s*->\s*(.+?)\s*=\s*(\d+)(?:\s*\/\s*([\d.]+))?\s*$/.exec(line);
+      if (m) out[m[1] + '->' + m[2]] = { minutes: parseInt(m[3], 10), cost: m[4] ? parseFloat(m[4]) : 0 };
+    });
+    return out;
+  }
+
+  function readConstraints() {
+    var c = {
+      student: $('f-student').checked,
+      overnightMustBeSleeper: $('f-sleeper').checked,
+      overnightModes: ['train'],
+      overnightMinMinutes: 120,
+      maxLegs: num($('f-maxlegs').value, 3),
+      minTransferSameStationMin: num($('f-tsame').value, 30),
+      minTransferSameCityMin: num($('f-tcity').value, 90),
+      minTransferFlightMin: 120,
+      originCities: null, destStations: null, destCities: null,
+      departFromMs: null, arriveByMs: null,
+      intraCityTransfers: parseTransfers($('f-transfers').value),
+      topN: num($('f-top').value, 10),
+      maxExplore: 600000
+    };
+    var o = splitList($('f-origin').value);
+    if (o.length) c.originCities = o;
+    var d = splitList($('f-dest').value);
+    if (d.length) c.destStations = d;
+    var dc = splitList($('f-destcity').value);
+    if (dc.length) c.destCities = dc;
+    var df = $('f-departfrom').value;
+    if (df) c.departFromMs = new Date(df).getTime();
+    var ab = $('f-arriveby').value;
+    if (ab) c.arriveByMs = new Date(ab).getTime();
+    return c;
+  }
+
+  function legKey(l) {
+    return [l.mode, l.code, l.from, l.to, l.dep].join('|');
+  }
+
+  function addLegs(arr) {
+    var known = {};
+    state.legs.forEach(function (l) { known[legKey(l)] = 1; });
+    var added = 0;
+    arr.forEach(function (l) {
+      var k = legKey(l);
+      if (known[k]) return;
+      known[k] = 1;
+      state.legs.push(l);
+      added++;
+    });
+    return added;
+  }
+
+  function addPayload(payload, name) {
+    var arr = [];
+    if (Array.isArray(payload)) arr = payload;
+    else if (payload && Array.isArray(payload.legs)) arr = payload.legs;
+    else if (payload && payload.mode) arr = [payload];
+    if (!arr.length) { state.files.push({ name: name, count: 0, error: '未识别到 leg' }); return; }
+    var added = addLegs(arr);
+    state.files.push({ name: name, count: added, meta: (payload && payload.meta) || null });
+  }
+
+  function loadFiles(list) {
+    if (!list || !list.length) return;
+    var pending = list.length;
+    Array.prototype.forEach.call(list, function (f) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        try { addPayload(JSON.parse(String(reader.result)), f.name); }
+        catch (e) { state.files.push({ name: f.name, count: 0, error: 'JSON 解析失败：' + e.message }); }
+        if (--pending === 0) afterDataChange();
+      };
+      reader.onerror = function () {
+        state.files.push({ name: f.name, count: 0, error: '读取失败' });
+        if (--pending === 0) afterDataChange();
+      };
+      reader.readAsText(f, 'utf-8');
+    });
+  }
+
+  function setStatus(lines) {
+    var box = $('query-status');
+    clear(box);
+    lines.forEach(function (l) {
+      box.appendChild(el('div', l.ok ? null : 'left-none', l.text));
+      (l.sub || []).forEach(function (s) { box.appendChild(el('div', 'hint', s)); });
+    });
+  }
+
+  function loadSample() {
+    setStatus([{ ok: true, text: '正在读取内置示例…' }]);
+    fetch(apiBase() + '/sample-legs.json').then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      state.legs = [];
+      state.files = [];
+      addPayload(j, '内置示例');
+      $('f-origin').value = '成都';
+      $('f-dest').value = '梅州西';
+      $('f-destcity').value = '';
+      $('f-student').checked = true;
+      setStatus([{ ok: true, text: '已载入内置示例（2026-12-31 快照，余票与票价会变）。' }]);
+      afterDataChange();
+    }).catch(function (e) {
+      setStatus([{ ok: false, text: '读取内置示例失败：' + e.message + '。请先运行 node server.js，或直接拖入 leg JSON。' }]);
+    });
+  }
+
+  function fetchJson(path) {
+    return fetch(apiBase() + path).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error(j && j.error ? j.error : 'HTTP ' + r.status);
+        return j;
+      });
+    });
+  }
+
+  function runQuery() {
+    var from = $('q-from').value.trim(), to = $('q-to').value.trim(), date = $('q-date').value;
+    if (!from || !to || !date) { setStatus([{ ok: false, text: '请先填出发城市、到达城市和出发日期。' }]); return; }
+    var jobs = [];
+    if ($('q-train').checked) jobs.push({ label: '火车（12306）', path: '/api/trains?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&date=' + date });
+    if ($('q-flight').checked) jobs.push({ label: '飞机（同程）', path: '/api/flights?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&date=' + date });
+    if ($('q-bus').checked) jobs.push({ label: '汽车（多平台）', path: '/api/bus?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&date=' + date });
+    if (!jobs.length) { setStatus([{ ok: false, text: '请至少勾选一种交通方式。' }]); return; }
+    var btn = $('b-query');
+    btn.disabled = true;
+    setStatus([{ ok: true, text: '查询中…' }]);
+    var lines = [];
+    var done = 0;
+    jobs.forEach(function (job) {
+      fetchJson(job.path).then(function (j) {
+        var arr = j.legs || [];
+        var added = addLegs(arr);
+        state.files.push({ name: '实时查询 ' + job.label + ' ' + from + '→' + to + ' ' + date, count: added, meta: j.meta });
+        var sub = [];
+        (j.meta && j.meta.warnings) || [];
+        (j.meta && j.meta.warnings || []).forEach(function (w) { sub.push(w); });
+        if (j.sources) {
+          var okCount = j.sources.filter(function (s) { return s.status === 'ok'; }).length;
+          sub.push('已登记 ' + j.sources.length + ' 个来源，其中 ' + okCount + ' 个可程序化访问；其余见"汽车票来源状态"。');
+          renderBusSources(j.sources);
+        }
+        lines.push({ ok: true, text: job.label + '：' + arr.length + ' 条 leg（新增 ' + added + ' 条）', sub: sub });
+      }).catch(function (e) {
+        lines.push({ ok: false, text: job.label + '：失败 —— ' + e.message + '（确认已运行 node server.js）' });
+      }).then(function () {
+        done++;
+        if (done === jobs.length) {
+          btn.disabled = false;
+          setStatus(lines);
+          $('f-origin').value = from;
+          $('f-destcity').value = to;
+          $('f-dest').value = '';
+          afterDataChange();
+        }
+      });
+    });
+  }
+
+  function renderBusSources(sources) {
+    var box = $('bus-sources');
+    clear(box);
+    $('src-count').textContent = String(sources ? sources.length : 0);
+    if (!sources || !sources.length) { box.appendChild(el('div', 'hint', '没有登记的汽车票来源。')); return; }
+    var t = el('table');
+    var thead = el('thead'), hr = el('tr');
+    ['来源', '类型', '状态', '说明'].forEach(function (h) { hr.appendChild(el('th', null, h)); });
+    thead.appendChild(hr);
+    t.appendChild(thead);
+    var tb = el('tbody');
+    sources.forEach(function (s) {
+      var r = el('tr');
+      var td = el('td');
+      if (s.site) {
+        var a = el('a', null, s.name);
+        a.href = s.site;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        td.appendChild(a);
+      } else td.appendChild(document.createTextNode(s.name));
+      r.appendChild(td);
+      r.appendChild(el('td', null, s.type === 'national' ? '全国' : (s.region || '地方')));
+      var st = el('td', (s.status === 'ok' || s.status === 'verified') ? 'left-ok' : 'left-none', STATUS_TEXT[s.status] || s.status);
+      r.appendChild(st);
+      r.appendChild(el('td', null, s.error || s.note || ''));
+      tb.appendChild(r);
+    });
+    t.appendChild(tb);
+    box.appendChild(t);
+  }
+
+  function loadBusSources() {
+    fetchJson('/api/bus-sources').then(function (j) {
+      renderBusSources(j.sources || []);
+    }).catch(function () {
+      renderBusSources([]);
+      $('bus-sources').appendChild(el('div', 'hint', '读取来源登记表失败：本地服务未启动。'));
+    });
+  }
+
+  function renderDataInfo() {
+    var box = $('data-info');
+    clear(box);
+    if (!state.files.length) { box.appendChild(el('div', null, '尚未载入数据。')); $('leg-count').textContent = '0'; return; }
+    box.appendChild(el('div', null, '已载入 ' + state.files.length + ' 个来源，共 ' + state.legs.length + ' 条 leg：'));
+    state.files.forEach(function (f) {
+      if (f.error) { box.appendChild(el('div', null, '· ' + f.name + '：' + f.error)); return; }
+      var m = f.meta || {};
+      var line = '· ' + f.name + '（' + f.count + ' 条';
+      if (m.source) line += '，' + m.source;
+      if (m.queriedAt) line += '，查询于 ' + String(m.queriedAt).replace('T', ' ').slice(0, 16);
+      line += '）';
+      box.appendChild(el('div', null, line));
+      if (m.note) box.appendChild(el('div', 'hint', m.note));
+      if (m.files) {
+        box.appendChild(el('div', 'hint', m.files.map(function (x) {
+          return x.from + '→' + x.to + ' ' + x.count + (x.trimmed ? '（裁剪）' : '');
+        }).join(' · ')));
+      }
+    });
+    $('leg-count').textContent = String(state.legs.length);
+  }
+
+  function fillDatalist(id, values) {
+    var dl = $(id);
+    clear(dl);
+    values.forEach(function (v) { var o = document.createElement('option'); o.value = v; dl.appendChild(o); });
+  }
+
+  function refreshDatalists() {
+    var tos = {}, fc = {}, tc = {};
+    state.legs.forEach(function (l) {
+      if (l.to) tos[l.to] = 1;
+      if (l.fromCity) fc[l.fromCity] = 1;
+      if (l.toCity) tc[l.toCity] = 1;
+    });
+    fillDatalist('dl-origin', Object.keys(fc).sort());
+    fillDatalist('dl-dest', Object.keys(tos).sort());
+    fillDatalist('dl-destcity', Object.keys(tc).sort());
+  }
+
+  function flagTag(f) { return el('span', 'tag' + (FLAG_WARN[f] ? ' warn' : ''), FLAG_TEXT[f] || f); }
+
+  function leftText(left) {
+    if (left === null) return { text: '余票未知', cls: '' };
+    if (left > 0) return { text: '余 ' + left, cls: 'left-ok' };
+    return { text: '无票', cls: 'left-none' };
+  }
+
+  function comboText(cb, i) {
+    var lines = [];
+    lines.push('#' + (i + 1) + ' ' + fmtMoney(cb.total) + ' 元｜' + cb.legs.length + ' 段｜全程 ' + fmtDur(cb.totalMinutes));
+    cb.legs.forEach(function (l, j) {
+      if (j > 0) {
+        var t = cb.transfers[j - 1];
+        lines.push('   换乘 ' + t.at + (t.crossStation ? ' → ' + t.toStation + '（跨站）' : '') +
+          '，等待 ' + t.gapMin + ' 分（需≥' + t.requiredMin + '）' + (t.cost ? '，费用 ' + t.cost + ' 元' : ''));
+      }
+      var lt = leftText(l.left);
+      lines.push('   ' + (j + 1) + ') ' + l.code + ' ' + l.from + '→' + l.to + ' ' + l.dep.replace('T', ' ') + '→' +
+        l.arr.replace('T', ' ') + ' ' + l.cls + ' ' + fmtMoney(l.price) + ' 元（' + lt.text + '）');
+    });
+    lines.push('合计 ' + fmtMoney(cb.total) + ' 元');
+    if (cb.flags.length) lines.push('标记：' + cb.flags.map(function (f) { return FLAG_TEXT[f] || f; }).join('、'));
+    if (cb.notes.length) lines.push('注意：' + cb.notes.join('；'));
+    return lines.join('\n');
+  }
+
+  function copyText(text, btn) {
+    var done = function () {
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(function () { btn.textContent = old; }, 1400);
+    };
+    var fallback = function () {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = '复制失败'; }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
+  function renderCombo(cb, i) {
+    var box = el('div', 'combo');
+    var head = el('div', 'combo-head');
+    head.appendChild(el('span', 'rank', '#' + (i + 1)));
+    head.appendChild(el('span', 'total', fmtMoney(cb.total) + ' 元'));
+    head.appendChild(el('span', 'meta', cb.legs.length + ' 段 · 全程 ' + fmtDur(cb.totalMinutes)));
+    head.appendChild(el('span', 'spacer'));
+    cb.flags.forEach(function (f) { head.appendChild(flagTag(f)); });
+    var btn = el('button', 'ghost', '复制');
+    btn.type = 'button';
+    btn.addEventListener('click', function () { copyText(comboText(cb, i), btn); });
+    head.appendChild(btn);
+    box.appendChild(head);
+
+    var wrap = el('div', 'table-scroll');
+    var tb = el('table');
+    var thead = el('thead'), hr = el('tr');
+    ['段', '车次/航班', '区间', '出发 → 到达', '席别', '票价', '余票'].forEach(function (h, idx) {
+      hr.appendChild(el('th', idx >= 5 ? 'num' : null, h));
+    });
+    thead.appendChild(hr);
+    tb.appendChild(thead);
+    var tbody = el('tbody');
+    cb.legs.forEach(function (l, j) {
+      if (j > 0) {
+        var t = cb.transfers[j - 1];
+        var tr = el('tr', 'transfer');
+        var td = el('td', null, '换乘 ' + t.at + (t.crossStation ? ' → ' + t.toStation + '（同城跨站）' : '') +
+          '：等待 ' + t.gapMin + ' 分（需 ≥' + t.requiredMin + '）' + (t.cost ? '，接驳 ' + t.cost + ' 元' : ''));
+        td.colSpan = 7;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      }
+      var r = el('tr');
+      r.appendChild(el('td', null, String(j + 1)));
+      r.appendChild(el('td', null, l.code + (l.airline ? ' ' + l.airline : '')));
+      r.appendChild(el('td', null, l.from + ' → ' + l.to));
+      r.appendChild(el('td', null, l.dep.replace('T', ' ') + ' → ' + l.arr.replace('T', ' ')));
+      r.appendChild(el('td', null, l.cls + (l.overnightMin >= 120 ? '（夜 ' + l.overnightMin + ' 分）' : '')));
+      r.appendChild(el('td', 'num', fmtMoney(l.price) + (l.studentApplied ? ' 学生' : '') + (l.fees ? ' +税 ' + l.fees : '')));
+      var lt = leftText(l.left);
+      r.appendChild(el('td', 'num ' + lt.cls, lt.text));
+      tbody.appendChild(r);
+    });
+    var tot = el('tr', 'total');
+    var tdl = el('td', null, '合计');
+    tdl.colSpan = 5;
+    tot.appendChild(tdl);
+    tot.appendChild(el('td', 'num', fmtMoney(cb.total) + ' 元'));
+    tot.appendChild(el('td', 'num', ''));
+    tbody.appendChild(tot);
+    tb.appendChild(tbody);
+    wrap.appendChild(tb);
+    box.appendChild(wrap);
+    if (cb.notes.length) box.appendChild(el('div', 'notes', '注意：' + cb.notes.join('；')));
+    return box;
+  }
+
+  function renderLegTable() {
+    var tbody = $('leg-tbody');
+    clear(tbody);
+    state.legs.forEach(function (l) {
+      var r = el('tr');
+      r.appendChild(el('td', null, l.mode || ''));
+      r.appendChild(el('td', null, (l.code || '') + (l.airline ? ' ' + l.airline : '')));
+      r.appendChild(el('td', null, (l.from || '') + ' → ' + (l.to || '')));
+      r.appendChild(el('td', null, String(l.dep || '').replace('T', ' ') + ' → ' + String(l.arr || '').replace('T', ' ')));
+      r.appendChild(el('td', 'num', l.durationMin ? fmtDur(l.durationMin) : ''));
+      var td = el('td', 'cls');
+      (l.classes || []).forEach(function (c, i) {
+        if (i) td.appendChild(document.createTextNode('  '));
+        var lt = leftText(c.left === undefined ? null : c.left);
+        td.appendChild(el('span', lt.cls, c.name + ' ' + c.price + '·' + lt.text));
+      });
+      r.appendChild(td);
+      tbody.appendChild(r);
+    });
+  }
+
+  function recompute() {
+    var sum = $('summary'), warnBox = $('warnings'), box = $('results');
+    clear(sum); clear(warnBox); clear(box);
+    if (!state.legs.length) {
+      sum.appendChild(el('div', 'sub', '还没有数据。点"载入内置示例"、用上方实时查询，或拖入 leg JSON。'));
+      renderLegTable();
+      return;
+    }
+    var c = readConstraints();
+    if (!c.destStations && !c.destCities) {
+      sum.appendChild(el('div', 'sub', '请填写"到达站"或"到达城市"。'));
+      renderLegTable();
+      return;
+    }
+    var warnings = [];
+    var legs = prepLegs(state.legs, c, warnings);
+    legs.forEach(function (l, i) { l.__id = i; });
+    var res = search(legs, c);
+    if (res.truncated) warnings.push('搜索在 maxExplore=' + c.maxExplore + ' 处截断，结果可能不是全局最优。');
+    if (!res.results.length) warnings.push('没有组合能到达目的地：检查站名/城市名、换乘缓冲，或放宽约束。');
+    if (!c.overnightMustBeSleeper) warnings.push('未启用"过夜必须卧铺"：结果里可能有过夜硬座，看"过夜非卧铺"标记。');
+
+    var best = {};
+    res.results.forEach(function (r) {
+      var key = r.chain.map(function (x) { return x.leg.mode + ':' + x.leg.code + '@' + x.leg.dep + ':' + x.leg.from + '>' + x.leg.to; }).join('|');
+      var combo = buildCombo(r.chain, c);
+      if (!best[key] || combo.total < best[key].total) best[key] = combo;
+    });
+    var combos = Object.keys(best).map(function (k) { return best[k]; })
+      .sort(function (a, b) { return a.total - b.total || a.totalMinutes - b.totalMinutes; })
+      .slice(0, c.topN);
+
+    if (combos.length) {
+      sum.appendChild(el('div', 'big', '最低 ' + fmtMoney(combos[0].total) + ' 元'));
+      sum.appendChild(el('div', 'sub', '共 ' + combos.length + ' 个组合（可用 leg ' + legs.length + ' / ' + state.legs.length +
+        '，搜索节点 ' + res.explored + (res.truncated ? '，已截断' : '，精确') + '）' +
+        (c.student ? ' · 学生票口径' : ' · 成人价口径')));
+    } else {
+      sum.appendChild(el('div', 'sub', '没有可用组合。'));
+    }
+    if (warnings.length) {
+      var wb = el('div', 'warnbox');
+      warnings.forEach(function (w) { wb.appendChild(el('div', null, w)); });
+      warnBox.appendChild(wb);
+    }
+    combos.forEach(function (cb, i) { box.appendChild(renderCombo(cb, i)); });
+    renderLegTable();
+  }
+
+  function afterDataChange() {
+    renderDataInfo();
+    refreshDatalists();
+    recompute();
+  }
+
+  $('b-query').addEventListener('click', runQuery);
+  $('b-sample').addEventListener('click', loadSample);
+  $('b-clear').addEventListener('click', function () {
+    state.legs = [];
+    state.files = [];
+    $('f-files').value = '';
+    setStatus([]);
+    afterDataChange();
+  });
+  $('b-run').addEventListener('click', recompute);
+  $('f-files').addEventListener('change', function (e) { loadFiles(e.target.files); });
+  ['f-origin', 'f-dest', 'f-destcity', 'f-transfers'].forEach(function (id) {
+    $(id).addEventListener('input', recompute);
+  });
+  ['f-student', 'f-sleeper', 'f-maxlegs', 'f-top', 'f-tsame', 'f-tcity', 'f-departfrom', 'f-arriveby'].forEach(function (id) {
+    $(id).addEventListener('change', recompute);
+  });
+  var drop = $('drop');
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files) loadFiles(e.dataTransfer.files);
+  });
+
+  var today = new Date();
+  var d = today.getFullYear() + '-' + pad2(today.getMonth() + 1) + '-' + pad2(today.getDate());
+  $('q-date').value = d;
+  loadBusSources();
+  loadSample();
+})();
+</script>
+</body>
+</html>

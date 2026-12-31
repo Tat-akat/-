@@ -1,0 +1,13 @@
+{
+  "name": "chunyun-ticket-saver",
+  "version": "0.1.0",
+  "private": true,
+  "description": "春运购票省钱工具：统合火车票、机票、汽车票数据源，按学生票/过夜卧铺/换乘约束搜索最低价组合",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
